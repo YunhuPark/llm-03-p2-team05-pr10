@@ -59,7 +59,7 @@ test('3. 공고 문구 되풀이와 "~하고 싶습니다"를 코드로 센다',
   assert.equal(postingEcho(said, posting.text), 1);
   assert.equal(postingEcho(said.slice(1), posting.text), 0);
   const shape = shapeOf('letter', said.map(ko => ({ ko, status: 'ok' })), posting.text);
-  assert.deepEqual(shape, { echo: 1, wish: 1, repaired: 0, dangling: 0 });
+  assert.deepEqual(shape, { mixed: 0, echo: 1, wish: 1, repaired: 0, dangling: 0 });
 });
 
 test('4. 이력서 기본 칸(학력, 한국어, 언어)은 AI 없이 조건으로 만든다', () => {

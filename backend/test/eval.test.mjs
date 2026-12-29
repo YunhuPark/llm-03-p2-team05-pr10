@@ -55,9 +55,10 @@ test('포트폴리오: 사례마다 상황·한 일·결과·이어지는 점으
   } finally { await app.close(); }
 });
 test('포트폴리오 제목에 근거 없는 숫자나 직함이 있으면 "경험 1"로 바꾼다', async () => {
-  const s = (part, ko) => ({ part, ko, native: '', kind: 'fact', refs: ['F1'] });
-  const ai = (t, x, sig) => t === 'portfolio' ? { cases: [{ title: '카페 매니저 3년', sentences: [s('상황', '카페에서 1년 동안 주문을 받았습니다.')] }, { title: '카페 주문 응대', sentences: [s('한 일', '주문을 받았습니다.')] }] } : fakeAI(t, x, sig);
+  /* 두 사례가 서로 다른 경험(F1, F2)이어야 합쳐지지 않는다 */
+  const s = (part, ko, f) => ({ part, ko, native: '', kind: 'fact', refs: [f] }), two = [...facts, { id: 'F2', answer: 1, ko: '도서관에서 책을 정리했습니다.', native: '', quote: 'q' }];
+  const ai = (t, x, sig) => t === 'portfolio' ? { cases: [{ title: '카페 매니저 3년', sentences: [s('상황', '카페에서 1년 동안 주문을 받았습니다.', 'F1')] }, { title: '도서관 책 정리', sentences: [s('한 일', '책을 정리했습니다.', 'F2')] }] } : fakeAI(t, x, sig);
   const app = await startApp({ ai });
-  try { const r = await app.call('/api/documents', { consent: true, type: 'portfolio', student, facts, posting }); assert.deepEqual(r.body.sentences.map(x => x.section), ['경험 1', '카페 주문 응대']); }
+  try { const r = await app.call('/api/documents', { consent: true, type: 'portfolio', student, facts: two, posting }); assert.deepEqual(r.body.sentences.map(x => x.section), ['경험 1', '도서관 책 정리']); }
   finally { await app.close(); }
 });

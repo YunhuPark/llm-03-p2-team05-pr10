@@ -28,7 +28,9 @@ const count = (list, k) => list.filter(s => s.status === k).length;
 /* 화면에서 복사하는 글과 같은 모양. 이력서는 조건으로 만든 기본 칸 다음에 묶음 제목(기간)과 그 아래 항목 */
 const finalText = (type, list, profile = []) => {
   const ok = list.filter(s => s.status === 'ok');
-  if (type !== 'resume') return ok.map(s => (s.part ? '[' + s.section + ' / ' + s.part + '] ' : '') + s.ko).join('\n');
+  /* 자기소개서는 부분 제목 아래 문장을 이어 쓰고, 포트폴리오는 사례 제목을 한 번 쓴 뒤 부분마다 한 줄 (public/app.js의 letter, portfolio와 같다) */
+  if (type === 'portfolio') return [...new Set(ok.map(s => s.section))].map(t => { const rows = ok.filter(s => s.section === t); return '■ ' + t + '\n' + [...new Set(rows.map(s => s.part))].map(p => '- ' + p + ': ' + rows.filter(s => s.part === p).map(s => s.ko).join(' ')).join('\n'); }).join('\n\n');
+  if (type !== 'resume') return [...new Set(ok.map(s => s.section))].map(t => t + '\n' + ok.filter(s => s.section === t).map(s => s.ko).join(' ')).join('\n\n');
   const head = profile.map(x => x.label + ': ' + x.value), groups = [...new Set(ok.map(s => s.section))].map(t => {
     const rows = ok.filter(s => s.section === t), when = rows.find(s => s.period)?.period;
     return '■ ' + t + (when ? ' (' + when + ')' : '') + '\n' + rows.map(s => '- ' + s.ko).join('\n');
@@ -48,7 +50,8 @@ export function postingEcho(sentences, postingText, size = 10) {
 }
 export function shapeOf(type, list, postingText) {
   const ok = list.filter(s => s.status === 'ok').map(s => s.ko);
-  const out = { echo: postingEcho(ok, postingText), wish: ok.filter(x => /싶습니다\.?$/.test(x)).length, repaired: list.filter(s => /이어지도록 고쳤습니다/.test(s.reason || '')).length, dangling: list.filter(s => /가리키는지 흐려졌습니다/.test(s.reason || '')).length };
+  const words = ['손님', '고객', '구매자'].filter(w => ok.some(x => x.includes(w)));
+  const out = { mixed: words.length > 1 ? 1 : 0, echo: postingEcho(ok, postingText), wish: ok.filter(x => /싶습니다\.?$/.test(x)).length, repaired: list.filter(s => /이어지도록 고쳤습니다/.test(s.reason || '')).length, dangling: list.filter(s => /가리키는지 흐려졌습니다/.test(s.reason || '')).length };
   if (type === 'portfolio') {
     const cases = [...new Set(list.map(s => s.section))], has = part => cases.filter(c => list.some(s => s.section === c && s.part === part && s.status === 'ok')).length;
     Object.assign(out, { cases: cases.length, did: has('한 일'), result: has('결과') });
@@ -163,7 +166,7 @@ export function shapeTotals(rows) {
   const docs = rows.flatMap(r => Object.entries(r.docs || {})).filter(([, d]) => d.shape);
   if (!docs.length) return null;
   const sum = (k, type) => docs.filter(([t]) => !type || t === type).reduce((a, [, d]) => a + (d.shape[k] || 0), 0);
-  return { letterWish: sum('wish', 'letter'), echo: sum('echo'), letterEcho: sum('echo', 'letter'), repaired: sum('repaired'), dangling: sum('dangling'), cases: sum('cases', 'portfolio'), did: sum('did', 'portfolio'), result: sum('result', 'portfolio') };
+  return { mixed: sum('mixed'), letterWish: sum('wish', 'letter'), echo: sum('echo'), letterEcho: sum('echo', 'letter'), repaired: sum('repaired'), dangling: sum('dangling'), cases: sum('cases', 'portfolio'), did: sum('did', 'portfolio'), result: sum('result', 'portfolio') };
 }
 const typeAvg = (card, type, k) => avg(card.personas.flatMap(r => r.quality || []).filter(q => q.type === type).map(q => q[k]).filter(Boolean));
 const fid = card => { const all = card.personas.flatMap(r => r.fidelity?.ai || []); return all.filter(x => x.same === true).length + '/' + all.length; };
@@ -174,7 +177,7 @@ export function compareRows(prev, card) {
   for (const type of Object.keys(TYPES)) for (const [k, n] of [['natural', '자연스러움'], ['postingMatch', '공고 맞춤']]) add(TYPES[type] + ' ' + n + ' 평균', typeAvg(prev, type, k), typeAvg(card, type, k));
   add('한국어 근거 뜻이 같음', fid(prev), fid(card));
   const sp = prev.totals?.shape, sc = card.totals.shape;
-  for (const [k, n] of [['letterWish', '자기소개서 "~하고 싶습니다" 문장 수'], ['echo', '공고 문구 되풀이 수(세 서류)'], ['dangling', '앞 문장이 빠져 뜻이 흐려진 문장'], ['repaired', '이어지도록 고친 문장'], ['did', '포트폴리오에 "한 일"이 있는 사례'], ['result', '포트폴리오에 "결과"가 있는 사례']]) add(n, sp?.[k], sc?.[k]);
+  for (const [k, n] of [['letterWish', '자기소개서 "~하고 싶습니다" 문장 수'], ['echo', '공고 문구 되풀이 수(세 서류)'], ['dangling', '앞 문장이 빠져 뜻이 흐려진 문장'], ['repaired', '이어지도록 고친 문장'], ['did', '포트폴리오에 "한 일"이 있는 사례'], ['result', '포트폴리오에 "결과"가 있는 사례'], ['cases', '포트폴리오 사례 수'], ['mixed', '손님·고객·구매자를 섞어 쓴 서류']]) add(n, sp?.[k], sc?.[k]);
   return rows;
 }
 

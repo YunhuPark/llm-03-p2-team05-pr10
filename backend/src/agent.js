@@ -36,7 +36,7 @@ const data = s => '<data>\n' + s.replace(/<\/?data>/gi, '') + '\n</data>';
 const talk = qa => qa.map((x, i) => '질문 ' + (i + 1) + ': ' + x.question + '\n답변 ' + (i + 1) + ': ' + x.answer).join('\n');
 const listOf = src => Object.entries(src).map(([k, v]) => k + ' [' + v.label + '] ' + (v.all || v.text)).join('\n');
 /* 자기소개서를 쓸 때 늘 지키는 규칙. 뒤에 학생의 언어를 붙여 쓴다 */
-const LETTER = '\n- "저는"을 문장마다 되풀이하지 않는다.\n- 공고의 업무 문구를 그대로 옮기는 것은 글 전체에서 한 번만 한다. 다시 말해야 하면 짧게 줄여 쓴다.\n- "~하고 싶습니다"로 끝나는 문장은 글 전체에서 두 번까지만 쓰고 이어 쓰지 않는다. 다른 문장은 "~했습니다", "~입니다", "~하겠습니다"처럼 끝을 바꾼다.\n- 사실을 한 줄씩 늘어놓지 않는다. 한 경험은 상황, 한 일, 결과(학생이 말한 만큼만)를 한 흐름으로 잇는다.\n- 지원하는 사람의 장점이 보이게 쓴다. 앞으로 실수하거나 부족할 것이라는 말은 쓰지 않는다.\n- 쉬운 존댓말로 구체적인 장면을 쓴다. 흔한 말과 과장은 쓰지 않는다.\n- 모든 문장에 근거 번호 refs를 단다. F는 학생이 확인한 사실, S는 학생의 조건, P는 공고다.\n- 근거에 없는 경력, 숫자, 역할, 성과, 감정을 만들지 않는다. 공고에 적히지 않은 업무나 회사의 특징도 만들지 않는다. "맡았다"를 "총괄했다"처럼 키우지 않고, 말하지 않은 행동(준비, 기획, 제작 등)을 꾸미는 말로도 덧붙이지 않는다.\n- 이미 한 일이나 가진 조건은 kind를 "fact", 앞으로의 바람은 "wish"로 한다. fact에는 F나 S가 꼭 있어야 한다.\n- native에는 문장의 뜻을 ';
+const LETTER = '\n- "저는"을 문장마다 되풀이하지 않는다.\n- 공고의 업무 문구를 그대로 옮기는 것은 글 전체에서 한 번만 한다. 다시 말해야 하면 짧게 줄여 쓴다.\n- "~하고 싶습니다"로 끝나는 문장은 글 전체에서 두 번까지만 쓰고 이어 쓰지 않는다. 다른 문장은 "~했습니다", "~입니다", "~하겠습니다"처럼 끝을 바꾼다.\n- 사실을 한 줄씩 늘어놓지 않는다. 한 경험은 상황, 한 일, 결과(학생이 말한 만큼만)를 한 흐름으로 잇는다.\n- 같은 사람을 부르는 말(손님, 고객, 구매자)은 한 서류 안에서 하나로 맞춘다.\n- 지원하는 사람의 장점이 보이게 쓴다. 앞으로 실수하거나 부족할 것이라는 말은 쓰지 않는다.\n- 쉬운 존댓말로 구체적인 장면을 쓴다. 흔한 말과 과장은 쓰지 않는다.\n- 모든 문장에 근거 번호 refs를 단다. F는 학생이 확인한 사실, S는 학생의 조건, P는 공고다.\n- 근거에 없는 경력, 숫자, 역할, 성과, 감정을 만들지 않는다. 공고에 적히지 않은 업무나 회사의 특징도 만들지 않는다. "맡았다"를 "총괄했다"처럼 키우지 않고, 말하지 않은 행동(준비, 기획, 제작 등)을 꾸미는 말로도 덧붙이지 않는다.\n- 이미 한 일이나 가진 조건은 kind를 "fact", 앞으로의 바람은 "wish"로 한다. fact에는 F나 S가 꼭 있어야 한다.\n- native에는 문장의 뜻을 ';
 /* 글자 수는 공백을 넣어 센다 */
 const lengthOf = sentences => [...sentences.map(s => text(s.ko)).filter(Boolean).join(' ')].length;
 const arrayOf = x => (Array.isArray(x) ? x : []);
@@ -49,8 +49,24 @@ const withPeriod = s => s.ko + (s.period ? ' (기간: ' + s.period + ')' : '');
 const POINTER = /^(이렇게|이런|이러한|이와 같|그런|그렇게|이를|그때|(이|그|위|앞의)\s*(두\s*|세\s*)?(경험|일|활동|사례))/;
 /* 근거 없음으로 빠진 문장 바로 뒤(같은 부분)에서 가리키는 말로 시작하는 문장 번호 */
 export const danglingAfterDrop = list => list.map((s, i) => i).filter(i => i > 0 && list[i].status !== 'bad' && list[i - 1].status === 'bad' && list[i - 1].section === list[i].section && POINTER.test(list[i].ko));
+const PARTS = ['상황', '한 일', '결과', '이어지는 점'];
+/* "작년"처럼 언제인지 흐린 기간 */
+const VAGUE = /작년|올해|지난해|재작년|최근|요즘|예전|얼마 전/;
+/* 포트폴리오: 같은 경험이 두 사례로 나뉘면 합친다. 같은 경험(F)을 근거로 쓰거나 제목의 앞 두 낱말이 같으면 같은 경험으로 본다.
+   합친 뒤 상황과 이어지는 점은 하나씩, 한 일은 셋, 결과는 둘까지 남긴다. 문장을 새로 만들지는 않는다 */
+export function mergeCases(cases) {
+  const out = [], head = t => t.split(/\s+/).slice(0, 2).join(' '), facts = c => new Set(c.rows.flatMap(x => x.refs).filter(k => k[0] === 'F'));
+  for (const c of cases) {
+    const f = facts(c), same = out.find(o => (head(o.title) === head(c.title) && head(c.title).includes(' ')) || [...facts(o)].some(k => f.has(k)));
+    if (same) same.rows.push(...c.rows); else out.push({ title: c.title, rows: [...c.rows] });
+  }
+  const keep = { 상황: 1, '한 일': 3, 결과: 2, '이어지는 점': 1 };
+  return out.map(c => ({ title: c.title, rows: PARTS.flatMap(p => c.rows.filter(x => x.part === p).slice(0, keep[p])) }));
+}
+/* 자격증이 아니라 쓸 수 있는 도구만 적었으면 "사용 기술"로 부른다 */
+export const skillLabel = s => (/자격|증|급|기사|면허|certificate/i.test(s || '') ? '자격과 도구' : '사용 기술');
 /* 이력서의 기본 칸. AI 없이 학생이 고른 조건으로만 만든다 */
-export const profileOf = s => [['학력', [s.major, s.degree].filter(Boolean).join(' · ')], ['한국어', [s.topik ? 'TOPIK ' + s.topik + '급' : '', s.kiip ? '사회통합프로그램 ' + s.kiip + '단계' : ''].filter(Boolean).join(', ')], ['언어', (s.languages || []).join(', ')], ['자격과 도구', s.skills], ['회사 경력', s.workYears ? s.workYears + '년' : '']].filter(x => x[1]).map(([label, value]) => ({ label, value }));
+export const profileOf = s => [['학력', [s.major, s.degree].filter(Boolean).join(' · ')], ['한국어', [s.topik ? 'TOPIK ' + s.topik + '급' : '', s.kiip ? '사회통합프로그램 ' + s.kiip + '단계' : ''].filter(Boolean).join(', ')], ['언어', (s.languages || []).join(', ')], [skillLabel(s.skills), s.skills], ['회사 경력', s.workYears ? s.workYears + '년' : '']].filter(x => x[1]).map(([label, value]) => ({ label, value }));
 
 export function makeAgent(ai) {
   /* 공고를 고르기 전: 경험 → 되묻기 2~3번 → 끝
@@ -228,29 +244,40 @@ export function makeAgent(ai) {
     const facts = factsFor(all, posting);
     const src = buildSources(student, facts, posting.text), L = langName(langOf(student, facts)), input = { student, facts, posting, src };
     const sentence = (section, x, kind) => ({ section, ko: text(x.ko), native: text(x.native), kind, refs: arrayOf(x.refs).map(String) });
-    let list, answers, profile;
+    let list, answers, profile, checked;
     if (type === 'resume') {
-      const r = await ai('resume', {
-        system: RULE + '한국 회사에 낼 이력서의 "경험" 칸을 쓴다. 학력, 한국어, 언어 칸은 화면이 조건으로 따로 만들므로 쓰지 않는다.\n- 학생이 확인한 사실(F)만 쓴다. 공고(P)는 무엇을 앞에 둘지 정할 때만 본다.\n- 같은 곳에서 한 일이나 같은 활동은 묶음(groups) 하나로 묶는다. 묶음은 최대 4개.' + (main.length ? '\n- 중심 경험은 ' + main.join(', ') + '이다. 이 경험의 묶음을 맨 앞에 쓰고, 나머지는 공고의 업무와 가까운 순서로 쓴다.' : '') + '\n- title은 근무처나 활동 이름과 맡은 자리를 짧은 명사구로 쓴다. 예: "서면 카페 아르바이트", "학생 동아리 웹사이트 조별 과제". 근거에 있는 말만 쓴다.\n- period에는 그 일을 언제, 얼마 동안 했는지 학생이 말한 만큼만 쓴다. 예: 5개월, 주말. 말하지 않았으면 빈 글로 두고, 연도를 짐작하지 않는다.\n- items는 그 묶음에서 한 일. 하나에 내용 하나, 묶음마다 1~3개. "~ 판매", "~ 담당"처럼 짧은 명사형으로 끝낸다. 제목이나 기간을 되풀이하지 않는다.\n- 직함, 기간, 숫자, 성과를 만들지 않는다. 역할을 키우지 않는다. 말하지 않은 행동(준비, 기획, 제작 등)을 꾸미는 말로도 덧붙이지 않는다.\n- 지원하는 이유나 바람은 넣지 않는다.\n- 묶음과 항목마다 근거 번호 refs를 단다. native는 ' + L + ' 뜻이다.',
-        user: data(listOf(src)), schema: SCHEMA.resume, input
-      }, signal);
-      /* 묶음의 제목과 기간도 근거와 대조한다. 걸리면 제목은 "경험 1"로, 기간은 비운다. 기간은 묶음의 첫 항목에 붙인다 */
-      list = arrayOf(r.groups).slice(0, 4).flatMap((g, n) => {
-        const items = arrayOf(g.items).filter(x => text(x.ko)).slice(0, 3), gRefs = [...new Set([...arrayOf(g.refs), ...items.flatMap(x => arrayOf(x.refs))].map(String).filter(k => k[0] !== 'P'))];
-        const title = text(g.title), period = text(g.period), sure = ko => ko && gRefs.length && [...ko].length <= 60 && checkSentence({ ko, kind: 'fact', refs: gRefs }, src).status === 'ok';
-        const head = sure(title) ? title : '경험 ' + (n + 1), when = period && sure(head + ' (기간: ' + period + ')') ? period : '';
-        return items.map((x, i) => ({ ...sentence(head, x, 'fact'), period: i ? '' : when, ...(i || !when ? {} : { refs: [...new Set([...arrayOf(x.refs).map(String), ...gRefs])] }) }));
-      });
+      const once = async extra => {
+        const r = await ai('resume', {
+          system: RULE + '한국 회사에 낼 이력서의 "경험" 칸을 쓴다. 학력, 한국어, 언어 칸은 화면이 조건으로 따로 만들므로 쓰지 않는다.\n- 학생이 확인한 사실(F)만 쓴다. 공고(P)는 무엇을 앞에 둘지 정할 때만 본다.\n- 같은 곳에서 한 일이나 같은 활동은 묶음(groups) 하나로 묶는다. 묶음은 최대 4개.' + (main.length ? '\n- 중심 경험은 ' + main.join(', ') + '이다. 이 경험은 빠뜨리지 말고 반드시 항목으로 쓴다. 이 경험의 묶음을 맨 앞에, 그 묶음 안에서도 이 경험의 항목을 맨 앞에 쓴다. 나머지는 공고의 업무와 가까운 순서로 쓴다.' : '') + '\n- title은 근무처나 활동 이름과 맡은 자리를 짧은 명사구로 쓴다. 예: "서면 카페 아르바이트", "학생 동아리 웹사이트 조별 과제". 근거에 있는 말만 쓴다.\n- period에는 그 일을 언제, 얼마 동안 했는지 학생이 말한 만큼만 쓴다. 예: 5개월, 주말. 말하지 않았으면 빈 글로 두고, 연도를 짐작하지 않는다. "작년"처럼 말했으면 그대로 쓴다.\n- items는 그 묶음에서 한 일. 하나에 내용 하나, 묶음마다 1~4개. "~ 판매", "~ 설명", "~ 담당"처럼 한 일을 짧은 명사형으로 쓴다. "~법 습득"처럼 배운 것으로 쓰지 말고 한 일로 쓰되, 근거보다 크게 말하지 않는다. 제목이나 기간을 되풀이하지 않는다. 같은 일을 두 항목으로 나누지 않는다.\n- 직함, 기간, 숫자, 성과를 만들지 않는다. 역할을 키우지 않는다. 말하지 않은 행동(준비, 기획, 제작 등)을 꾸미는 말로도 덧붙이지 않는다.\n- 지원하는 이유나 바람은 넣지 않는다.\n- 묶음과 항목마다 근거 번호 refs를 단다. native는 ' + L + ' 뜻이다.' + extra,
+          user: data(listOf(src)), schema: SCHEMA.resume, input
+        }, signal);
+        /* 묶음의 제목과 기간도 근거와 대조한다. 걸리면 제목은 "경험 1"로, 기간은 비운다. 기간은 묶음의 첫 항목에 붙인다 */
+        const rows = arrayOf(r.groups).slice(0, 4).flatMap((g, n) => {
+          const items = arrayOf(g.items).filter(x => text(x.ko)).slice(0, 4), gRefs = [...new Set([...arrayOf(g.refs), ...items.flatMap(x => arrayOf(x.refs))].map(String).filter(k => k[0] !== 'P'))];
+          const title = text(g.title), period = text(g.period), sure = ko => ko && gRefs.length && [...ko].length <= 60 && checkSentence({ ko, kind: 'fact', refs: gRefs }, src).status === 'ok';
+          const head = sure(title) ? title : '경험 ' + (n + 1), when = period && sure(head + ' (기간: ' + period + ')') ? period : '';
+          return items.map((x, i) => ({ ...sentence(head, x, 'fact'), period: i ? '' : when, ...(i || !when ? {} : { refs: [...new Set([...arrayOf(x.refs).map(String), ...gRefs])] }) }));
+        });
+        return verify(rows.filter(x => x.ko), src, signal);
+      };
+      /* 중심 경험(공고와 가장 가까운 경험)이 근거 있는 항목으로 남지 않았으면 한 번 더 쓰게 하고, 더 많이 담은 쪽을 쓴다 */
+      const missing = rows => main.filter(k => !rows.some(x => x.status === 'ok' && x.refs.includes(k)));
+      let rows = await once('');
+      if (missing(rows).length) {
+        try { const again = await once('\n- 앞선 초안에서 중심 경험 ' + missing(rows).join(', ') + '이(가) 빠졌다. 그 경험을 맨 앞 묶음의 첫 항목으로 반드시 쓴다.'); if (missing(again).length < missing(rows).length) rows = again; }
+        catch (e) { if (signal?.aborted) throw e; }
+      }
+      checked = rows.map(x => (x.period && VAGUE.test(x.period) && x.status === 'ok' ? { ...x, reason: '"' + x.period + '"이 몇 년인지 기간 칸에 적으면 더 좋아요.' } : x));
       profile = profileOf(student);
     } else if (type === 'portfolio') {
       const r = await ai('portfolio', {
-        system: RULE + '한국 회사에 낼 포트폴리오(경험 사례 정리) 초안을 쓴다. 이력서보다 자세하고 자기소개서보다 짧게, 경험 하나를 사례 하나로 정리한다.\n- 사례는 최대 3개. ' + (main.length ? '중심 경험 ' + main.join(', ') + '부터 쓰고, ' : '') + '나머지는 공고의 업무와 가까운 경험만 쓴다. 해 본 일(F)이 아닌 지원 이유나 바람으로는 사례를 만들지 않는다.\n- title은 그 경험을 짧은 한국어 명사구로 쓴다. 근거에 있는 말만 쓰고 직함이나 성과를 붙이지 않는다.\n- 사례마다 part 순서대로 쓴다: "상황" 1문장(언제, 어디서, 무슨 일), "한 일" 1~3문장(학생이 직접 한 행동), "결과" 0~1문장(학생이 말한 결과가 있을 때만), "이어지는 점" 1문장(이 경험을 공고의 어느 업무에 살릴 수 있는지, kind는 wish).' + LETTER + L + '로 쓴다.',
+        system: RULE + '한국 회사에 낼 포트폴리오(경험 사례 정리) 초안을 쓴다. 이력서보다 자세하고 자기소개서보다 짧게, 경험 하나를 사례 하나로 정리한다.\n- 같은 곳이나 같은 활동에서 나온 사실은 한 사례로 묶는다. 같은 경험을 두 사례로 나누지 않는다.\n- 사례는 최대 3개. ' + (main.length ? '중심 경험 ' + main.join(', ') + '부터 쓰고, ' : '') + '나머지는 공고의 업무와 가까운 경험만 쓴다. 해 본 일(F)이 아닌 지원 이유나 바람으로는 사례를 만들지 않는다.\n- title은 그 경험을 짧은 한국어 명사구로 쓴다. 근거에 있는 말만 쓰고 직함이나 성과를 붙이지 않는다.\n- 사례마다 part 순서대로 쓴다: "상황" 1문장(언제, 어디서, 무슨 일), "한 일" 1~3문장(학생이 직접 한 행동), "결과" 0~1문장(학생이 말한 결과가 있을 때만), "이어지는 점" 1문장(이 경험을 공고의 어느 업무에 살릴 수 있는지, kind는 wish).\n- 화면은 제목을 한 번 쓰고 그 아래에 부분을 적는다. 그러니 "상황"에서 말한 곳, 기간, 역할을 "한 일", "결과", "이어지는 점"에서 되풀이하지 않는다. "이어지는 점"은 짧게 쓰고, 한 문장 안에서 같은 뜻을 두 번 말하지 않는다.\n- 학생이 결과를 말하지 않았으면 "결과"를 쓰지 않는다. 채우려고 만들지 않는다.' + LETTER + L + '로 쓴다.',
         user: data(listOf(src)), schema: SCHEMA.portfolio, input
       }, signal);
-      list = arrayOf(r.cases).slice(0, 3).flatMap((c, n) => {
-        const rows = arrayOf(c.sentences).filter(x => text(x.ko)).map(x => ({ ...sentence('', x, x.kind === 'wish' ? 'wish' : 'fact'), part: ['상황', '한 일', '결과', '이어지는 점'].includes(x.part) ? x.part : '한 일' }));
+      const cases = mergeCases(arrayOf(r.cases).map(c => ({ title: text(c.title), rows: arrayOf(c.sentences).filter(x => text(x.ko)).map(x => ({ ...sentence('', x, x.kind === 'wish' ? 'wish' : 'fact'), part: PARTS.includes(x.part) ? x.part : '한 일' })) })));
+      list = cases.slice(0, 3).flatMap(({ title: t, rows }, n) => {
         /* 제목도 근거와 대조한다. 숫자나 직함이 근거에 없으면 "경험 1"처럼 바꾼다 */
-        const refsOf = [...new Set(rows.flatMap(x => x.refs))], title = text(c.title), ok = title && [...title].length <= 60 && checkSentence({ ko: title, kind: 'fact', refs: refsOf.filter(k => k[0] !== 'P') }, src).status === 'ok';
+        const refsOf = [...new Set(rows.flatMap(x => x.refs))], title = t, ok = title && [...title].length <= 60 && checkSentence({ ko: title, kind: 'fact', refs: refsOf.filter(k => k[0] !== 'P') }, src).status === 'ok';
         return rows.map(x => ({ ...x, section: ok ? title : '경험 ' + (n + 1) }));
       });
     } else if (questions.length) {
@@ -258,14 +285,13 @@ export function makeAgent(ai) {
       list = answers.flatMap(a => a.sentences.map(x => sentence(a.section, x, x.kind === 'wish' ? 'wish' : 'fact')));
     } else {
       const r = await ai('letter', {
-        system: RULE + '한국 회사에 낼 ' + (student.workYears ? '' : '신입 ') + '자기소개서 초안을 쓴다.\n- 부분은 "지원 동기", "관련 경험", "입사 후 할 일" 3개. 각 2~4문장. 전공, 한국어, 언어는 "관련 경험"의 끝에 한 문장으로 넣는다.\n- "지원 동기"는 학생이 말한 이유로 짧게 쓰고, 공고 문구를 풀어 쓴 문장으로 채우지 않는다.' + (main.length ? '\n- 중심 경험은 ' + main.join(', ') + '이다. "관련 경험"은 중심 경험의 가장 구체적인 장면(언제, 어디서, 무엇을 어떻게)으로 바로 시작해 가장 자세히 쓴다. 그 경험을 공고의 어느 업무에 살리고 싶은지 wish 한 문장으로 잇는다.\n- 나머지 경험은 공고의 업무나 조건과 바로 이어질 때만 짧게 한 문장으로 쓰고, 아니면 뺀다. 모든 경험을 늘어놓지 않는다. 같은 경험을 여러 부분에서 되풀이하지 않는다.' : '') + '\n- "지원 동기"와 "입사 후 할 일"은 학생이 말한 지원 이유와 하고 싶은 일(F)로 쓴다. 학생이 말하지 않은 바람은 되도록 만들지 않는다.' + LETTER + L + '로 쓴다.',
+        system: RULE + '한국 회사에 낼 ' + (student.workYears ? '' : '신입 ') + '자기소개서 초안을 쓴다.\n- 부분은 "지원 동기", "관련 경험", "입사 후 할 일" 3개. 각 2~4문장. 전공, 한국어, 언어는 "관련 경험"의 끝에 한 문장으로 넣는다.\n- "지원 동기"는 두 문장까지. 첫 문장은 학생이 말한 이유, 둘째 문장은 그 이유를 공고의 업무 하나와 잇는 쉬운 문장으로 쓴다. 첫 문장의 말("좋아합니다")을 둘째 문장에서 되받지 않는다("좋아하는 이 일을"처럼). "~되기를 바라며" 같은 번역 투나 비유를 쓰지 않는다. 공고 문구를 풀어 쓴 문장으로 채우지 않는다.\n- 전공과 한국어, 할 수 있는 언어는 경험 문장과 섞지 않고 짧은 한 문장으로 따로 쓴다.' + (main.length ? '\n- 중심 경험은 ' + main.join(', ') + '이다. "관련 경험"은 중심 경험의 가장 구체적인 장면(언제, 어디서, 무엇을 어떻게)으로 바로 시작해 가장 자세히 쓴다. 그 경험을 공고의 어느 업무에 살리고 싶은지 wish 한 문장으로 잇는다.\n- 나머지 경험은 공고의 업무나 조건과 바로 이어질 때만 짧게 한 문장으로 쓰고, 아니면 뺀다. 모든 경험을 늘어놓지 않는다. 같은 경험을 여러 부분에서 되풀이하지 않는다.' : '') + '\n- "지원 동기"와 "입사 후 할 일"은 학생이 말한 지원 이유와 하고 싶은 일(F)로 쓴다. 학생이 말하지 않은 바람은 되도록 만들지 않는다.' + LETTER + L + '로 쓴다.',
         user: data(listOf(src)), schema: SCHEMA.letter, input
       }, signal);
       list = arrayOf(r.sections).flatMap(s => arrayOf(s.sentences).map(x => sentence(text(s.title), x, x.kind === 'wish' ? 'wish' : 'fact')));
     }
-    let checked = await verify(list.filter(s => s.ko), src, signal);
-    /* 이력서 항목은 서로 이어지지 않으므로 고치지 않는다 */
-    if (type !== 'resume') checked = await repair(checked, src, langName(langOf(student, facts)), signal);
+    /* 이력서는 위에서 이미 대조했다. 이력서 항목은 서로 이어지지 않으므로 고치지 않는다 */
+    if (type !== 'resume') checked = await repair(await verify(list.filter(s => s.ko), src, signal), src, langName(langOf(student, facts)), signal);
     return { type, sentences: checked, sources: publicSources(src), ...(profile ? { profile } : {}), ...(answers ? { questions: answers.map(({ sentences, ...q }) => q) } : {}) };
   }
 
