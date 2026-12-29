@@ -25,10 +25,16 @@ export function addedNumbers(answer, ko) {
 }
 
 const count = (list, k) => list.filter(s => s.status === k).length;
-/* 화면에서 복사하는 글과 같은 모양. 이력서는 조건으로 만든 기본 칸 다음에 묶음 제목(기간)과 그 아래 항목 */
-const finalText = (type, list, profile = []) => {
+/* 화면에서 복사하는 글과 같은 모양.
+   포트폴리오는 사례 제목을 한 번만 쓰고 그 아래 "- 상황: 문장"처럼 part별로 적는다. 문장마다 제목을 되풀이하지 않는다.
+   이력서는 조건으로 만든 기본 칸 다음에 묶음 제목(기간)과 그 아래 항목. 자기소개서는 문장을 한 줄씩 쓴다 */
+export const finalText = (type, list, profile = []) => {
   const ok = list.filter(s => s.status === 'ok');
-  if (type !== 'resume') return ok.map(s => (s.part ? '[' + s.section + ' / ' + s.part + '] ' : '') + s.ko).join('\n');
+  if (type === 'portfolio') return [...new Set(ok.map(s => s.section))].map(t => {
+    const rows = ok.filter(s => s.section === t);
+    return '■ ' + t + '\n' + [...new Set(rows.map(s => s.part))].map(p => '- ' + p + ': ' + rows.filter(s => s.part === p).map(s => s.ko).join(' ')).join('\n');
+  }).join('\n\n');
+  if (type !== 'resume') return ok.map(s => s.ko).join('\n');
   const head = profile.map(x => x.label + ': ' + x.value), groups = [...new Set(ok.map(s => s.section))].map(t => {
     const rows = ok.filter(s => s.section === t), when = rows.find(s => s.period)?.period;
     return '■ ' + t + (when ? ' (' + when + ')' : '') + '\n' + rows.map(s => '- ' + s.ko).join('\n');

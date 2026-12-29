@@ -23,10 +23,14 @@ export function privateInfo(s) {
 }
 export const mask = s => s.replace(/\d{6}\s*-?\s*[1-8]\d{6}/g, '(지움)').replace(/0\d{1,2}[\s)-]?\d{3,4}[\s-]?\d{4}/g, '(연락처 지움)').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '(이메일 지움)');
 
+/* 학생 조건 S5의 이름. 자격증 이름이 있으면 "자격과 도구", 도구·기술만 있으면 "사용 기술" */
+const CERT = /(기사|기능사|기능장|산업기사|자격증|면허|자격|컴퓨터활용능력|컴활|워드프로세서|한국사능력검정|TOEIC|토익|OPIc|오픽|토플|TOEFL|IELTS|MOS)/i;
+export const skillsLabel = s => { const v = String(s || '').trim(); return !v ? '' : (CERT.test(v) ? '자격과 도구' : '사용 기술'); };
+
 /* S 학생 조건, F 확인한 경험, P 공고. S 번호가 바뀌지 않게 새 조건은 목록 끝에 붙인다 */
 export function buildSources(student, facts = [], posting = '') {
   const m = {};
-  [['전공', student.major], ['학위', student.degree], ['한국어', student.topik ? 'TOPIK ' + student.topik + '급' : ''], ['할 수 있는 언어', student.languages.join(', ')], ['자격과 도구', student.skills], ['회사 경력', student.workYears ? student.workYears + '년' : ''], ['사회통합프로그램', student.kiip ? student.kiip + '단계' : '']]
+  [['전공', student.major], ['학위', student.degree], ['한국어', student.topik ? 'TOPIK ' + student.topik + '급' : ''], ['할 수 있는 언어', student.languages.join(', ')], [skillsLabel(student.skills), student.skills], ['회사 경력', student.workYears ? student.workYears + '년' : ''], ['사회통합프로그램', student.kiip ? student.kiip + '단계' : '']]
     .forEach(([k, v], i) => { if (v) m['S' + (i + 1)] = { label: '내 조건', text: k + ': ' + v }; });
   /* 경험의 근거는 학생이 확인한(고칠 수도 있는) 한국어 문장이다. 원래 답변(quote)은 보여 주기만 한다 */
   for (const f of facts) m[f.id] = { label: '내 답변 ' + f.answer, text: f.quote, all: f.ko };
@@ -58,7 +62,7 @@ const ABOUT = { 전공: /전공/, 학위: /학위|졸업|학사|석사/, 한국�
 function about(source, ko) {
   const [label, value = ''] = source.text.split(/:\s*(.*)/s);
   if (ABOUT[label]) return ABOUT[label].test(ko);
-  /* 자격과 도구: 그 값의 낱말(2글자 이상)이 문장에 있을 때 */
+  /* 사용 기술·자격과 도구: 그 값의 낱말(2글자 이상)이 문장에 있을 때 */
   return value.split(/[,\s]+/).some(w => w.length > 1 && ko.includes(w));
 }
 export function refsForClaim(ko, src) {

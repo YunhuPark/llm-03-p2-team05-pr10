@@ -48,11 +48,11 @@ test('2. 고친 문장은 근거와 다시 대조해 통과할 때만 쓴다. �
   assert.ok(!plain.calls.some(c => c.task === 'repair'));
 });
 
-test('3. 자기소개서 지시: 공고 문구는 한 번만, "~하고 싶습니다"는 두 번까지, 중심 경험 장면으로 시작', async () => {
+test('3. 자기소개서 지시: 공고 문구는 한 번만, "~하고 싶습니다"는 한 번까지, 중심 경험 장면으로 시작', async () => {
   const { calls, ai } = record({});
   await makeAgent(ai).write({ type: 'letter', student, facts, posting, main: ['F1'] });
   const sys = calls.find(c => c.task === 'letter').system;
-  for (const w of ['글 전체에서 한 번만', '두 번까지만', '가장 구체적인 장면', '공고 문구를 풀어 쓴 문장으로 채우지 않는다']) assert.ok(sys.includes(w), w);
+  for (const w of ['글 전체에서 한 번만', '한 번까지만', '가장 구체적인 장면', '공고 문구를 풀어 쓴 문장으로 채우지 않는다']) assert.ok(sys.includes(w), w);
 });
 test('3. 공고 문구 되풀이와 "~하고 싶습니다"를 코드로 센다', () => {
   const said = ['베트남 시장에 제품을 소개하는 콘텐츠를 기획하는 일을 하고 싶습니다.', '카페 경험을 베트남 시장에 제품을 소개하는 콘텐츠에 살리겠습니다.', '메뉴를 설명했습니다.'];
