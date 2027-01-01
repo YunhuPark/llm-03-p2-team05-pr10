@@ -117,10 +117,16 @@ export function makeAgent(ai) {
         user: data(todo.map(({ s, i }) => i + '. 문장(' + (s.kind === 'wish' ? '바람' : '사실') + '): ' + withPeriod(s) + '\n   근거: ' + s.refs.map(k => src[k].all || src[k].text).join(' / ')).join('\n')), schema: SCHEMA.verify, input: { sentences: todo.map(({ s, i }) => ({ i, ko: s.ko })) }
       }, signal);
     } catch (e) { if (signal?.aborted) throw e; }
-    const got = new Map(arrayOf(r.results).map(x => [Number(x.i), x]));
+    // 문장 번호를 강제 변환하거나 중복 중 하나를 고르면 다른 문장을 승인할 수 있다.
+    const expected = new Set(todo.map(x => x.i)), got = new Map(), duplicate = new Set();
+    for (const x of arrayOf(r?.results)) {
+      if (!x || !Number.isInteger(x.i) || !expected.has(x.i)) continue;
+      if (got.has(x.i)) duplicate.add(x.i);
+      else got.set(x.i, x);
+    }
     for (const { s, i } of todo) {
       const g = got.get(i);
-      if (typeof g?.ok !== 'boolean') { s.status = 'ask'; s.reason = '자동 대조를 끝내지 못했습니다. 근거를 직접 확인하세요.'; }
+      if (duplicate.has(i) || typeof g?.ok !== 'boolean' || typeof g?.opinion !== 'boolean' || typeof g?.problem !== 'string') { s.status = 'ask'; s.reason = '자동 대조를 끝내지 못했습니다. 근거를 직접 확인하세요.'; }
       else if (!g.ok && g.opinion === true) { s.status = 'ask'; s.reason = '말한 적 없는 생각입니다. 내 생각과 같은지 확인하세요.'; }
       else if (!g.ok) { s.status = 'bad'; s.reason = '근거에 없는 내용: ' + (text(g.problem) || '확인 필요'); }
     }
